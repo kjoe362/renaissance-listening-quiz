@@ -1,247 +1,302 @@
 
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Renaissance Listening Blind Quiz</title>
+<title>Music History I — Blind Listening</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0d1119;color:#f3f5fa}
+:root{font-family:system-ui;color-scheme:dark;background:#10141d;color:#f4f6fb}
 *{box-sizing:border-box}
-body{margin:0;padding:28px 16px}
-.wrap{max-width:800px;margin:auto}
-h1{font-size:clamp(1.5rem,5vw,2.3rem);margin:0 0 8px}
-.muted{color:#a8b3c5;line-height:1.5}
-.panel{background:#171e2b;border:1px solid #2b364a;border-radius:18px;padding:20px;margin-top:18px}
-.screen{position:relative;aspect-ratio:16/9;max-height:340px;background:#000;border-radius:12px;overflow:hidden}
-#player{width:100%;height:100%;pointer-events:none}
-.curtain{position:absolute;inset:0;background:#000;display:grid;place-items:center;z-index:3}
-.curtaintxt{text-align:center;color:#8894a9;font-size:14px}
-.curtaintxt b{font-size:38px;display:block;margin-bottom:10px}
-button,input{font:inherit}
-button{border:0;border-radius:10px;padding:12px 15px;font-weight:650;cursor:pointer;background:#354158;color:white}
-button.primary{background:#4586ed;color:#fff}
-button:disabled{opacity:.45;cursor:not-allowed}
-.buttons{display:flex;flex-wrap:wrap;gap:9px;margin:15px 0}
-input[type=text]{width:100%;border-radius:10px;background:#0d1420;color:white;border:1px solid #44516a;padding:14px;margin:8px 0}
-.result{padding:13px;background:#0d1420;border-radius:10px;line-height:1.6;overflow-wrap:anywhere}
-.stat{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.small{font-size:13px}
-label{display:block;font-weight:650;margin-top:10px}
-a{color:#8db7ff}
-.good{background:#206047}
-.bad{background:#743b43}
+body{margin:0;padding:20px 14px}
+main{max-width:740px;margin:auto}
+h1{font-size:30px}
+p,.small{color:#b5bfce;line-height:1.5}
+.panel{background:#1a2231;border:1px solid #354054;border-radius:18px;padding:18px;margin:16px 0}
+.screen{position:relative;background:#07090e;border-radius:13px;height:210px;overflow:hidden}
+#player{position:absolute;inset:0;opacity:.01;pointer-events:none}
+.curtain{position:absolute;inset:0;background:#080c15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+button{border:0;border-radius:10px;background:#8198ff;color:#08101e;font-weight:700;padding:12px 15px;cursor:pointer}
+button.secondary{background:#34435c;color:white}
+button.good{background:#4cbd93}
+button.bad{background:#f19b81}
+button:disabled{opacity:.4}
+.buttons,.stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.stat{background:#273348;border-radius:9px;padding:10px}
+input[type=text]{width:100%;padding:12px;background:#101722;color:white;border:1px solid #46536a;border-radius:9px}
+label{display:block;margin:12px 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{background:#252f43;padding:14px;border-radius:10px;margin-top:15px;white-space:pre-line}
+.hidden{display:none}
+#status{margin-top:12px;color:#b6c7ff}
+a{color:#b3c5ff}
+@media(max-width:540px){.two{grid-template-columns:1fr}button{flex:1}}
 </style>
 </head>
 <body>
-<main class="wrap">
-<h1>🎧 Renaissance Blind Listening Quiz</h1>
-<p class="muted">Uses your YouTube playlist. Video and title stay covered while you listen. Type your guess, reveal the answer, then grade yourself. Missed tracks return more often. Every excerpt begins at a random point in the recording.</p>
+<main>
+<p>MUSIC HISTORY I · LISTENING QUIZ #3</p>
+<h1>Blind Listening Trainer</h1>
+<p>Random recordings, hidden titles, random starting points, and extra practice for missed tracks.</p>
+
 <section class="panel">
-<div class="stat">
-<span id="status">Connecting to YouTube…</span>
-<span id="stats">Correct: 0 · Missed: 0</span>
+<div class="stats">
+<div class="stat">Attempts: <b id="attempts">0</b></div>
+<div class="stat">Correct: <b id="correct">0</b></div>
+<div class="stat">Accuracy: <b id="accuracy">—</b></div>
+<div class="stat">Tracks: <b id="count">—</b></div>
 </div>
+
 <div class="screen">
 <div id="player"></div>
 <div class="curtain">
-<div class="curtaintxt"><b>♫</b>BLIND LISTENING MODE<br>Video and title hidden</div>
+<strong>BLIND LISTENING MODE</strong>
+<span>Video and title hidden</span>
+<span id="trackStatus">Loading playlist…</span>
 </div>
 </div>
+
 <div class="buttons">
-<button class="primary" id="start" disabled>▶ Start / Play</button>
-<button id="pause" disabled>⏸ Pause</button>
-<button id="restart" disabled>↺ Restart excerpt</button>
-<button id="next" disabled>⏭ Next random track</button>
+<button id="start" disabled>▶ Start random track</button>
+<button id="restart" class="secondary" disabled>↺ Replay excerpt</button>
+<button id="next" class="secondary" disabled>Next random track</button>
 </div>
-<label for="guess">Which piece is this? (Title / composer)</label>
-<input id="guess" type="text" placeholder="Type what you hear…" autocomplete="off">
-<div class="buttons">
-<button class="primary" id="reveal" disabled>Reveal answer</button>
-<button id="correct" class="good" disabled>✓ I got it</button>
-<button id="wrong" class="bad" disabled>✗ Missed it</button>
-</div>
-<div class="result" id="answer">The title will appear here only after you press Reveal.</div>
-<p class="muted small">Tip: YouTube may require you to tap Play again, or allow embedded playback. Audio comes from YouTube; this page does not download or alter the recordings.</p>
+<div id="status">Connecting to YouTube…</div>
+<label>
+<input type="checkbox" id="randomStart" checked>
+Random starting point
+</label>
+<p class="small">On iPhone, YouTube may require another tap to start playback.</p>
 </section>
+
 <section class="panel">
-<b>Settings</b>
-<p class="muted small">Randomized playlist: <span id="count">Loading…</span>. Tracks you mark incorrect get an extra chance in the random selection. Use the same playlist from your class.</p>
-<p class="muted small">🎲 Random excerpt starts are enabled. The starting point changes for every new question. Restart excerpt replays from that same point.</p>
-<p class="muted small"><strong>Important:</strong> This version is designed to be published as a website using GitHub Pages and opened in Safari. YouTube may still block some recordings or require an additional play tap on iPhone.</p>
-<p class="muted small" id="fallback">If the player cannot load, <a target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=PLdA_y8ccjOuAlXAizS1JNZZWv_gk78vjv">open the original playlist</a>.</p>
+<h2>Your guess</h2>
+<div class="two">
+<div>
+<label for="piece">Piece / excerpt</label>
+<input type="text" id="piece" placeholder="Work title">
+</div>
+<div>
+<label for="composer">Composer</label>
+<input type="text" id="composer" placeholder="Composer">
+</div>
+</div>
+<div class="buttons">
+<button id="reveal" class="secondary" disabled>Reveal answer</button>
+</div>
+<div id="answer" class="answer hidden">
+<div id="answerText"></div>
+<p class="small" id="answerNote"></p>
+<div class="buttons">
+<button id="got" class="good">✓ Got it</button>
+<button id="missed" class="bad">✕ Missed it</button>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Session</h2>
+<p class="small">Missed tracks appear more often. Refreshing resets the session.</p>
+<div class="buttons">
+<button id="reset" class="secondary">Reset scores</button>
+<button id="playlist" class="secondary">Open playlist</button>
+</div>
 </section>
 </main>
+
 <script>
-const PLAYLIST='PLdA_y8ccjOuAlXAizS1JNZZWv_gk78vjv';
-let player,ids=[],current=-1,revealed=false,answer='',correct=0,wrong=0,misses={},previous=-1,ready=false,excerptStart=0,needsRandomSeek=false;
-const LOCAL=location.protocol==='file:';
-if(LOCAL){
- document.addEventListener('DOMContentLoaded',()=>{
-  setStatus('Local file mode: YouTube may block the player. Run using a local web server.')
- })
+const PLAYLIST="PLdA_y8ccjOuC3_CAjkjTvCxt02r47cac5";
+const $=id=>document.getElementById(id);
+
+let player,ids=[],current=-1,excerptStart=0;
+let attempts=0,correct=0,misses={},revealed=false,ready=false;
+
+const catalog=[
+["Danserye","Tilman Susato","Danserye: Pavane No. 38, Galliard No. 50"],
+["Fairy Round","Anthony Holborne","The Fairy Round"],
+["Canción del Emperador","Luis de Narváez","Mille Regrets: La Canción del Emperador"],
+["John Come Kiss Me Now","William Byrd","John Come Kiss Me Now"],
+["7th Tone","Giovanni Gabrieli","Canzona in the 7th Tone for 8 Parts"],
+["Euridice","Jacopo Peri","Euridice, Act I, Scene 2"],
+["Vi ricorda","Claudio Monteverdi","L'Orfeo: Vi ricorda, o boschi ombrosi"],
+["Tu sei morta","Claudio Monteverdi","L'Orfeo: Tu sei morta"],
+["Artemisia","Francesco Cavalli","Artemisia: Dubbia m'appar"],
+["Lagrime mie","Barbara Strozzi","Lagrime mie"],
+["In ecclesiis","Giovanni Gabrieli","In ecclesiis"],
+["quam tu pulchra","Alessandro Grandi","O, quam tu pulchra es"],
+["Saul, Saul","Heinrich Schütz","Symphoniae Sacrae III: Saul, Saul"],
+["Toccata Terza","Girolamo Frescobaldi","Toccata Terza, F2.03"],
+["Sonata Quarta","Biagio Marini","Sonata Quarta Per il Violino"],
+["Armide","Jean-Baptiste Lully","Armide: Enfin il est en ma puissance"],
+["Te Deum","Jean-Baptiste Lully","Te Deum: In te, Domine, speravi"],
+["Courante","Denis Gaultier","Suite in A Major: Courante"],
+["Chaconne","Élisabeth Jacquet de La Guerre","Suite No. 3 in A Minor: Chaconne"],
+["Dido","Henry Purcell","Dido and Aeneas: Dido's Lament"],
+["púrpura de la rosa","Tomás de Torrejón y Velasco","La púrpura de la rosa: Corred, corred, cristales"],
+["Maitines de Natividad","Juan Gutiérrez de Padilla","Maitines de Natividad: Villancico No. 9"]
+];
+
+function normalize(s){
+return s.toLowerCase().normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"")
+.replace(/[^a-z0-9]/g,"");
 }
-const el=id=>document.getElementById(id);
-const setStatus=t=>el('status').textContent=t;
-function enable(id,on=true){el(id).disabled=!on}
-function init(){
- let s=document.createElement('script');
- s.src='https://www.youtube.com/iframe_api';
- s.onerror=()=>setStatus('Could not load YouTube API. Open the published GitHub Pages URL in Safari and check content blockers.');
- document.head.appendChild(s);
- setTimeout(()=>{
-  if(!ready)setStatus('YouTube did not connect. Open the GitHub Pages website in Safari rather than previewing the HTML file.')
- },9000)
+
+function identify(title){
+const t=normalize(title);
+const hits=catalog.filter(([key])=>t.includes(normalize(key)));
+hits.sort((a,b)=>b[0].length-a[0].length);
+return hits[0]||null;
 }
-window.onYouTubeIframeAPIReady=function(){
- player=new YT.Player('player',{
-  width:'100%',height:'100%',
-  playerVars:{
-   listType:'playlist',list:PLAYLIST,controls:0,
-   disablekb:1,rel:0,playsinline:1,
-   origin:location.protocol==='file:'?undefined:location.origin
-  },
-  events:{
-   onReady:onReady,
-   onStateChange:onStateChange,
-   onError:e=>setStatus('YouTube playback error '+e.data+'. Try another track or open playlist.')
-  }
- });
-};
-function onReady(){
- ready=true;
- setStatus('YouTube connected. Press Start to load the playlist.');
- enable('start');
- enable('next');
+
+function status(s){$("status").textContent=s}
+
+function stats(){
+$("attempts").textContent=attempts;
+$("correct").textContent=correct;
+$("accuracy").textContent=attempts?
+Math.round(correct/attempts*100)+"%":"—";
+$("count").textContent=ids.length||"—";
 }
-function updateIds(){
- let arr=player.getPlaylist?.()||[];
- if(arr.length){
-  ids=arr;
-  el('count').textContent=ids.length+' tracks';
-  setStatus('Ready · '+ids.length+' tracks');
-  enable('next');
-  return true
- }
- return false
+
+function controls(on){
+["start","next","restart","reveal"].forEach(
+id=>$(id).disabled=!on
+);
 }
-function onStateChange(e){
- if(!ids.length)updateIds();
- if(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.CUED){
-  let d=player.getVideoData?.();
-  if(d&&d.title&&current>=0){answer=d.title}
- }
- if(e.data===YT.PlayerState.PLAYING&&needsRandomSeek){
-  const duration=Number(player.getDuration?.())||0;
-  if(duration>0){
-   needsRandomSeek=false;
-   const min=Math.min(12,duration*0.1);
-   const max=Math.max(min,duration-Math.max(15,duration*0.2));
-   excerptStart=Math.floor(min+Math.random()*(max-min));
-   if(excerptStart>0)player.seekTo(excerptStart,true);
-   setStatus('Listening · random excerpt · hidden track')
-  }
- }
- if(e.data===YT.PlayerState.ENDED&&!revealed){
-  setStatus('Track ended. Reveal or replay to continue.')
- }
+
+function updatePlaylist(){
+if(!player||!player.getPlaylist)return;
+const p=player.getPlaylist()||[];
+if(p.length){
+ids=p;ready=true;controls(true);stats();
+status("Playlist ready. Tap Start random track.");
+$("trackStatus").textContent=ids.length+" tracks ready";
+}else{
+status("Waiting for playlist. Reload if it does not appear.");
 }
-function choose(){
- let choices=ids.map((_,i)=>i).filter(i=>i!==previous);
- if(!choices.length)choices=ids.map((_,i)=>i);
- let weighted=[];
- for(const i of choices){
-  for(let n=0;n<1+Math.min(3,misses[ids[i]]||0);n++)weighted.push(i)
- }
- return weighted[Math.floor(Math.random()*weighted.length)]
 }
-function newTrack(){
- if(!updateIds()){
-  setStatus('Loading playlist… press Start again once loaded.');
-  player.cuePlaylist({listType:'playlist',list:PLAYLIST,index:0,startSeconds:0});
-  setTimeout(()=>{
-   if(updateIds()){
-    setStatus('Playlist ready. Tap Start / Play.')
-   }else{
-    setStatus('YouTube could not read the playlist. Check playlist privacy or embedding restrictions.')
-   }
-  },2400);
-  return
- }
- previous=current;
- current=choose();
- revealed=false;
- answer='';
- excerptStart=0;
- needsRandomSeek=true;
- el('guess').value='';
- el('answer').textContent='Listen, enter your guess, then reveal.';
- enable('reveal');
- enable('correct',false);
- enable('wrong',false);
- enable('pause');
- enable('restart');
- enable('next');
- setStatus('Loading random excerpt…');
- player.loadPlaylist({listType:'playlist',list:PLAYLIST,index:current,startSeconds:0});
- setTimeout(()=>{
-  if(player?.getVideoData){
-   const d=player.getVideoData();
-   if(d?.title)answer=d.title
-  }
- },1400);
-}
-el('start').onclick=()=>{
- if(current<0||revealed)newTrack();
- else player.playVideo()
-};
-el('next').onclick=newTrack;
-el('pause').onclick=()=>{
- const state=player.getPlayerState();
- if(state===YT.PlayerState.PLAYING){
-  player.pauseVideo();
-  el('pause').textContent='▶ Resume'
- }else{
-  player.playVideo();
-  el('pause').textContent='⏸ Pause'
- }
-};
-el('restart').onclick=()=>{
- player.seekTo(excerptStart,true);
- player.playVideo()
-};
-el('reveal').onclick=()=>{
- if(current<0)return;
- revealed=true;
- const d=player.getVideoData?.()||{};
- answer=d.title||answer;
- const vid=ids[current];
- el('answer').innerHTML='Your guess: <strong></strong><br>Actual YouTube title: <strong></strong><br><a target="_blank" rel="noopener">Open track on YouTube</a>';
- const strong=el('answer').querySelectorAll('strong');
- strong[0].textContent=el('guess').value||'(no guess)';
- strong[1].textContent=answer||'Title unavailable — open track to verify';
- el('answer').querySelector('a').href='https://www.youtube.com/watch?v='+encodeURIComponent(vid);
- enable('correct');
- enable('wrong');
- enable('reveal',false);
- setStatus('Answer revealed · grade yourself')
-};
-function grade(ok){
- if(!revealed)return;
- if(ok)correct++;
- else{
-  wrong++;
-  misses[ids[current]]=(misses[ids[current]]||0)+1
- }
- el('stats').textContent=`Correct: ${correct} · Missed: ${wrong}`;
- newTrack()
-}
-el('correct').onclick=()=>grade(true);
-el('wrong').onclick=()=>grade(false);
-el('guess').addEventListener('keydown',e=>{
- if(e.key==='Enter'&&!el('reveal').disabled)el('reveal').click()
+
+window.onYouTubeIframeAPIReady=()=>{
+player=new YT.Player("player",{
+width:"100%",
+height:"100%",
+playerVars:{
+listType:"playlist",
+list:PLAYLIST,
+playsinline:1,
+controls:0,
+rel:0
+},
+events:{
+onReady:()=>{
+player.cuePlaylist({
+listType:"playlist",
+list:PLAYLIST,
+index:0
 });
-init();
+setTimeout(updatePlaylist,1500);
+},
+onStateChange:()=>{if(!ready)updatePlaylist()},
+onError:e=>status("YouTube playback error: "+e.data)
+}
+});
+};
+
+function choose(){
+const choices=[];
+ids.forEach((id,i)=>{
+const weight=1+Math.min(5,misses[id]||0)*2;
+for(let j=0;j<weight;j++)choices.push(i);
+});
+let i=choices[Math.floor(Math.random()*choices.length)];
+if(ids.length>1&&i===current)i=(current+1)%ids.length;
+return i;
+}
+
+function startNew(){
+if(!ready)return;
+current=choose();
+revealed=false;
+$("answer").classList.add("hidden");
+$("piece").value="";
+$("composer").value="";
+$("reveal").disabled=false;
+$("trackStatus").textContent="Track hidden";
+status("Playing randomized excerpt…");
+player.playVideoAt(current);
+excerptStart=0;
+
+setTimeout(()=>{
+if(current<0)return;
+const d=Number(player.getDuration())||0;
+excerptStart=$("randomStart").checked&&d>35?
+Math.floor(Math.random()*Math.min(d*.6,d-15)):0;
+try{
+player.seekTo(excerptStart,true);
+player.playVideo();
+}catch(e){}
+},850);
+}
+
+$("start").onclick=startNew;
+$("next").onclick=startNew;
+
+$("restart").onclick=()=>{
+if(current<0)return;
+player.playVideoAt(current);
+setTimeout(()=>{
+player.seekTo(excerptStart,true);
+player.playVideo();
+},500);
+status("Replaying excerpt…");
+};
+
+$("reveal").onclick=()=>{
+if(current<0)return;
+revealed=true;
+const data=player.getVideoData?player.getVideoData():{};
+const title=data.title||"Title unavailable";
+const match=identify(title);
+
+$("answerText").textContent=match?
+"Piece: "+match[2]+"\nComposer: "+match[1]+
+"\nYouTube recording: "+title:
+"YouTube recording: "+title;
+
+$("answerNote").textContent=match?
+"Matched against your 22-work study list.":
+"Automatic matching unavailable. Check the recording title against your course list.";
+
+$("answer").classList.remove("hidden");
+$("reveal").disabled=true;
+status("Answer revealed. Grade yourself.");
+};
+
+function grade(ok){
+if(!revealed||current<0)return;
+attempts++;
+if(ok)correct++;
+else misses[ids[current]]=(misses[ids[current]]||0)+1;
+stats();
+startNew();
+}
+
+$("got").onclick=()=>grade(true);
+$("missed").onclick=()=>grade(false);
+
+$("reset").onclick=()=>{
+attempts=0;correct=0;misses={};
+stats();status("Scores reset.");
+};
+
+$("playlist").onclick=()=>window.open(
+"https://www.youtube.com/playlist?list="+PLAYLIST,
+"_blank"
+);
+
+stats();
 </script>
+<script src="https://www.youtube.com/iframe_api"></script>
 </body>
 </html>
