@@ -1,0 +1,379 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music History I — Blind Listening</title>
+<style>
+:root{font-family:system-ui;color-scheme:dark;background:#10141d;color:#f4f6fb}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 14px}
+main{max-width:740px;margin:auto}
+h1{font-size:30px}
+p,.small{color:#b5bfce;line-height:1.5}
+.panel{background:#1a2231;border:1px solid #354054;border-radius:18px;padding:18px;margin:16px 0}
+.screen{position:relative;background:#07090e;border-radius:13px;height:210px;overflow:hidden}
+#player{position:absolute;inset:0;opacity:.01;pointer-events:none}
+.curtain{position:absolute;inset:0;background:#080c15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center}
+button{border:0;border-radius:10px;background:#8198ff;color:#08101e;font-weight:700;padding:12px 15px;cursor:pointer}
+button.secondary{background:#34435c;color:white}
+button.good{background:#4cbd93}
+button.bad{background:#f19b81}
+button:disabled{opacity:.4}
+.buttons,.stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.stat{background:#273348;border-radius:9px;padding:10px}
+input[type=text]{width:100%;padding:12px;background:#101722;color:white;border:1px solid #46536a;border-radius:9px}
+label{display:block;margin:12px 0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{background:#252f43;padding:14px;border-radius:10px;margin-top:15px;white-space:pre-line}
+.hidden{display:none}
+#status{margin-top:12px;color:#b6c7ff}
+a{color:#b3c5ff}
+@media(max-width:540px){.two{grid-template-columns:1fr}button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<p>MUSIC HISTORY I · LISTENING QUIZ #4</p>
+<h1>Blind Listening Trainer</h1>
+<p>Random recordings, hidden titles, random starting points, and extra practice for missed tracks.</p>
+
+<section class="panel">
+<div class="stats">
+<div class="stat">Attempts: <b id="attempts">0</b></div>
+<div class="stat">Correct: <b id="correct">0</b></div>
+<div class="stat">Accuracy: <b id="accuracy">—</b></div>
+<div class="stat">Tracks: <b id="count">—</b></div>
+</div>
+
+<div class="screen">
+<div id="player"></div>
+<div class="curtain">
+<strong>BLIND LISTENING MODE</strong>
+<span>Video and title hidden</span>
+<span id="trackStatus">Loading playlist…</span>
+</div>
+</div>
+
+<div class="buttons">
+<button id="start" disabled>▶ Start random track</button>
+<button id="pause" class="secondary" disabled>Pause / resume</button><button id="restart" class="secondary" disabled>↺ Replay excerpt</button>
+<button id="next" class="secondary" disabled>Next random track</button>
+</div>
+<div id="status">Connecting to YouTube…</div>
+<label>
+<input type="checkbox" id="randomStart" checked>
+Random starting point
+</label><label><input type="checkbox" id="shuffleAll"> Shuffle every track before repeating</label>
+<label><input type="checkbox" id="orderMapping" checked> Playlist matches exam order (unverified)</label><p class="small">On iPhone, YouTube may require another tap to start playback.</p>
+</section>
+
+<section class="panel">
+<h2>Your guess</h2>
+<div class="two">
+<div>
+<label for="piece">Piece / excerpt</label>
+<input type="text" id="piece" placeholder="Work title">
+</div>
+<div>
+<label for="composer">Composer</label>
+<input type="text" id="composer" placeholder="Composer">
+</div>
+</div>
+<div class="buttons">
+<button id="reveal" class="secondary" disabled>Reveal answer</button>
+</div>
+<div id="answer" class="answer hidden">
+<div id="answerText"></div>
+<p class="small" id="answerNote"></p>
+<div class="buttons">
+<button id="got" class="good">✓ Got it</button>
+<button id="missed" class="bad">✕ Missed it</button>
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>Session</h2>
+<p class="small">Missed tracks appear more often. Scores are saved on this device.</p>
+<div class="buttons">
+<button id="reset" class="secondary">Reset scores</button>
+<button id="playlist" class="secondary">Open playlist</button>
+</div>
+</section>
+</main>
+
+<script>
+const PLAYLIST="PLdA_y8ccjOuDuHK2eMAlzICIRvs_D-1RO";
+const $=id=>document.getElementById(id);
+
+let player,ids=[],current=-1,excerptStart=0;
+let attempts=0,correct=0,misses={},revealed=false,ready=false;try{const s=JSON.parse(localStorage.getItem("quiz4Scores"));if(s){attempts=s.attempts;correct=s.correct;misses=s.misses}}catch(e){}
+
+const catalog=[
+  [
+    "Clori vezzosa",
+    "Alessandro Scarlatti",
+    "Clori vezzosa, e bella – “Aria: Allegro”"
+  ],
+  [
+    "In voler",
+    "Alessandro Scarlatti",
+    "La Griselda, Act I: “In voler”"
+  ],
+  [
+    "Adagio",
+    "Arcangelo Corelli",
+    "Trio Sonata in D Major, Op. 3, No. 2: III. Adagio"
+  ],
+  [
+    "Trio Sonata",
+    "Arcangelo Corelli",
+    "Trio Sonata in D Major, Op. 3, No. 2: IV. Allegro"
+  ],
+  [
+    "Missa Salisburgensis",
+    "Heinrich Biber",
+    "Missa Salisburgensis: II. Gloria"
+  ],
+  [
+    "BuxWV 141",
+    "Dietrich Buxtehude",
+    "Praeludium in E Major, BuxWV 141"
+  ],
+  [
+    "Recitative",
+    "Antonio Vivaldi",
+    "Bajazet, Act 2, Scene 8: Recitative"
+  ],
+  [
+    "Bajazet",
+    "Antonio Vivaldi",
+    "Bajazet, Act 2, Scene 8: No. 16, Aria"
+  ],
+  [
+    "Concerto",
+    "Antonio Vivaldi",
+    "Concerto Op. 3, No. 6 in A Minor for Solo Violin: I. Allegro"
+  ],
+  [
+    "Presto",
+    "Antonio Vivaldi",
+    "Concerto Op. 3, No. 6 in A Minor for Solo Violin: III. Presto"
+  ],
+  [
+    "La Muse Victorieuse",
+    "François Couperin",
+    "Vinqt-Cinquiéme Ordre: IV. “La Muse Victorieuse”"
+  ],
+  [
+    "Les Ombres Errantes",
+    "François Couperin",
+    "Vinqt-Cinquiéme Ordre: V. “Les Ombres Errantes”"
+  ],
+  [
+    "Hippolyte",
+    "Jean-Philippe Rameau",
+    "Hippolyte et Aricie, Act 4: “Quelle plainte en ces lieux m’appelle”"
+  ],
+  [
+    "TWV 43",
+    "Georg Philipp Telemann",
+    "Sonata a 4 in G Minor, TWV 43:g1: II. Allegro"
+  ],
+  [
+    "Giulio Cesare",
+    "George Friedrich Handel",
+    "Giulio Cesare, Act 2: “V’adoro, pupille”"
+  ],
+  [
+    "Fatal Consequence",
+    "George Friedrich Handel",
+    "Saul, Act 2, Scene 10: “Oh, Fatal Consequence”"
+  ],
+  [
+    "BWV 543",
+    "Johann Sebastian Bach",
+    "Prelude and Fugue in A Minor, BWV 543"
+  ],
+  [
+    "Chaconne",
+    "Johann Sebastian Bach",
+    "Partita No. 2 in D Minor, BWV 1004: Chaconne"
+  ],
+  [
+    "BWV 62",
+    "Johann Sebastian Bach",
+    "Nun Komm der Heiden Heiland, BWV 62: Chorus"
+  ]
+];
+
+function normalize(s){
+return s.toLowerCase().normalize("NFD")
+.replace(/[\u0300-\u036f]/g,"")
+.replace(/[^a-z0-9]/g,"");
+}
+
+function identify(title){
+const t=normalize(title);
+const hits=catalog.filter(([key])=>t.includes(normalize(key)));
+hits.sort((a,b)=>b[0].length-a[0].length);
+return hits[0]||null;
+}
+
+function status(s){$("status").textContent=s}
+
+function stats(){try{localStorage.setItem("quiz4Scores",JSON.stringify({attempts,correct,misses}))}catch(e){}
+$("attempts").textContent=attempts;
+$("correct").textContent=correct;
+$("accuracy").textContent=attempts?
+Math.round(correct/attempts*100)+"%":"—";
+$("count").textContent=ids.length||"—";
+}
+
+function controls(on){
+["start","next","restart","reveal","pause"].forEach(
+id=>$(id).disabled=!on
+);
+}
+
+function updatePlaylist(){
+if(!player||!player.getPlaylist)return;
+const p=player.getPlaylist()||[];
+if(p.length){
+ids=p;ready=true;controls(true);stats();
+status("Playlist ready. Tap Start random track.");
+$("trackStatus").textContent=ids.length+" tracks ready";
+}else{
+status("Waiting for playlist. Reload if it does not appear.");
+}
+}
+
+window.onYouTubeIframeAPIReady=()=>{
+player=new YT.Player("player",{
+width:"100%",
+height:"100%",
+playerVars:{
+listType:"playlist",
+list:PLAYLIST,
+playsinline:1,
+controls:0,
+rel:0
+},
+events:{
+onReady:()=>{
+player.cuePlaylist({
+listType:"playlist",
+list:PLAYLIST,
+index:0
+});
+setTimeout(updatePlaylist,1500);
+},
+onStateChange:()=>{if(!ready)updatePlaylist()},
+onError:e=>status("YouTube playback error: "+e.data)
+}
+});
+};
+
+let bag=[];
+function choose(){if($("shuffleAll").checked){if(!bag.length)bag=ids.map((_,i)=>i);const candidates=bag.filter(i=>i!==current);const pool=candidates.length?candidates:bag;const selected=pool[Math.floor(Math.random()*pool.length)];bag=bag.filter(i=>i!==selected);return selected;}
+const choices=[];
+ids.forEach((id,i)=>{
+const weight=1+Math.min(5,misses[id]||0)*2;
+for(let j=0;j<weight;j++)choices.push(i);
+});
+let i=choices[Math.floor(Math.random()*choices.length)];
+if(ids.length>1&&i===current)i=(current+1)%ids.length;
+return i;
+}
+
+function startNew(){
+if(!ready)return;
+current=choose();
+revealed=false;
+$("answer").classList.add("hidden");
+$("piece").value="";
+$("composer").value="";
+$("reveal").disabled=false;
+$("trackStatus").textContent="Track hidden";
+status("Playing randomized excerpt…");
+player.playVideoAt(current);
+excerptStart=0;
+
+setTimeout(()=>{
+if(current<0)return;
+const d=Number(player.getDuration())||0;
+excerptStart=$("randomStart").checked&&d>35?
+Math.floor(Math.random()*Math.min(d*.6,d-15)):0;
+try{
+player.seekTo(excerptStart,true);
+player.playVideo();
+}catch(e){}
+},850);
+}
+
+$("pause").onclick=()=>{if(player.getPlayerState()===1)player.pauseVideo();else player.playVideo()};
+$("start").onclick=startNew;
+$("next").onclick=startNew;
+
+$("restart").onclick=()=>{
+if(current<0)return;
+player.playVideoAt(current);
+setTimeout(()=>{
+player.seekTo(excerptStart,true);
+player.playVideo();
+},500);
+status("Replaying excerpt…");
+};
+
+$("reveal").onclick=()=>{
+if(current<0)return;
+revealed=true;
+player.pauseVideo();
+const data=player.getVideoData?player.getVideoData():{};
+const title=data.title||"Title unavailable";
+const match=ids.length===19&&$("orderMapping").checked?catalog[current]:null;
+
+$("answerText").textContent=match?
+"Piece: "+match[2]+"\nComposer: "+match[1]+
+"\nYouTube recording: "+title:
+"YouTube recording: "+title;
+
+$("answerNote").textContent=match?
+"Provisional match based on playlist order; verify the recording title.":
+"Automatic matching unavailable. Check the recording title against your course list.";
+
+$("answer").classList.remove("hidden");
+$("reveal").disabled=true;
+status("Answer revealed. Grade yourself.");
+};
+
+function grade(ok){
+if(!revealed||current<0)return;
+revealed=false;
+attempts++;
+if(ok)correct++;
+else misses[ids[current]]=(misses[ids[current]]||0)+1;
+stats();
+startNew();
+}
+
+$("got").onclick=()=>grade(true);
+$("missed").onclick=()=>grade(false);
+
+$("reset").onclick=()=>{
+attempts=0;correct=0;misses={};
+stats();status("Scores reset.");
+};
+
+$("playlist").onclick=()=>window.open(
+"https://www.youtube.com/playlist?list="+PLAYLIST,
+"_blank"
+);
+
+stats();
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
