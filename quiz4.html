@@ -229,7 +229,7 @@ $("attempts").textContent=attempts;
 $("correct").textContent=correct;
 $("accuracy").textContent=attempts?
 Math.round(correct/attempts*100)+"%":"—";
-$("count").textContent=ids.length||"—";
+$("count").textContent=ids.length?ids.filter((_,i)=>!excluded.has(i)).length:"—";
 }
 
 function controls(on){
@@ -244,7 +244,7 @@ const p=player.getPlaylist()||[];
 if(p.length){
 ids=p;ready=true;controls(true);stats();
 status("Playlist ready. Tap Start random track.");
-$("trackStatus").textContent=ids.length+" tracks ready";
+$("trackStatus").textContent=ids.filter((_,i)=>!excluded.has(i)).length+" tracks ready";
 }else{
 status("Waiting for playlist. Reload if it does not appear.");
 }
@@ -276,15 +276,17 @@ onError:e=>status("YouTube playback error: "+e.data)
 });
 };
 
+const excluded=new Set([2,3,8,9,17]);
 let bag=[];
-function choose(){if($("shuffleAll").checked){if(!bag.length)bag=ids.map((_,i)=>i);const candidates=bag.filter(i=>i!==current);const pool=candidates.length?candidates:bag;const selected=pool[Math.floor(Math.random()*pool.length)];bag=bag.filter(i=>i!==selected);return selected;}
+function choose(){if($("shuffleAll").checked){if(!bag.length)bag=ids.map((_,i)=>i).filter(i=>!excluded.has(i));const candidates=bag.filter(i=>i!==current);const pool=candidates.length?candidates:bag;const selected=pool[Math.floor(Math.random()*pool.length)];bag=bag.filter(i=>i!==selected);return selected;}
 const choices=[];
 ids.forEach((id,i)=>{
+if(excluded.has(i))return;
 const weight=1+Math.min(5,misses[id]||0)*2;
 for(let j=0;j<weight;j++)choices.push(i);
 });
 let i=choices[Math.floor(Math.random()*choices.length)];
-if(ids.length>1&&i===current)i=(current+1)%ids.length;
+if(i===current){const alternatives=choices.filter(j=>j!==current);if(alternatives.length)i=alternatives[Math.floor(Math.random()*alternatives.length)];}
 return i;
 }
 
